@@ -118,6 +118,15 @@ describe('integrasi initApp', () => {
     expect(doc.querySelector('#app-view h1').textContent).toBe('Halaman tidak ditemukan');
   });
 
+  it('menolak konfigurasi tidak valid sebelum merender dashboard', () => {
+    const invalidConfig = { ...config, locale: 'not_a_locale' };
+    const { doc } = setup({ appConfig: invalidConfig });
+
+    expect(doc.title).toBe('Konfigurasi tidak valid — Provicom');
+    expect(doc.querySelector('[role="alert"] h1').textContent).toBe('Data nilai belum dapat ditampilkan');
+    expect(doc.querySelector('#nav-root').children).toHaveLength(0);
+  });
+
   it('menolak data tidak valid tanpa merender data kelas', () => {
     const invalidData = { ...data, A: [data.A[0]] };
     const { api, doc } = setup({ students: invalidData });
