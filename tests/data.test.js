@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_CONFIG } from '../src/config.js';
+import { APP_CONFIG, validateAppConfig } from '../src/config.js';
 import { buildDummyStudents, studentsByClass, validateStudentsByClass } from '../src/data/praktikum.js';
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -94,5 +94,42 @@ describe('validasi mengikuti konfigurasi', () => {
     const config = { ...APP_CONFIG, kelas: ['A', 'B'], jumlahPerKelas: { A: 1, B: 2 } };
     expect(validateStudentsByClass({ A: [entry(1)], B: [entry(2), entry(3)] }, config).valid).toBe(true);
     expect(validateStudentsByClass({ A: [entry(1)], B: [entry(2)] }, config).valid).toBe(false);
+  });
+});
+
+describe('validasi konfigurasi aplikasi', () => {
+  it('menerima konfigurasi default', () => {
+    expect(validateAppConfig(APP_CONFIG)).toEqual({ valid: true, errors: [] });
+  });
+
+  it('menolak konfigurasi kosong atau bukan objek', () => {
+    expect(validateAppConfig(null).valid).toBe(false);
+    expect(validateAppConfig([]).valid).toBe(false);
+  });
+
+  it('menolak locale yang tidak valid dan rentang nilai terbalik', () => {
+    const config = {
+      ...APP_CONFIG,
+      locale: 'not_a_locale',
+      rentangNilai: { min: 100, max: 0 },
+    };
+    const result = validateAppConfig(config);
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain('Properti locale bukan locale yang didukung.');
+    expect(result.errors).toContain('rentangNilai harus memiliki min dan max berupa angka finite, dengan min tidak melebihi max.');
+  });
+
+  it('menolak kelas kosong, duplikat, atau jumlah per kelas tidak lengkap', () => {
+    const config = {
+      ...APP_CONFIG,
+      kelas: ['A', 'A'],
+      jumlahPerKelas: { A: 2, B: -1 },
+    };
+    expect(validateAppConfig(config).valid).toBe(false);
+  });
+
+  it('menolak properti identitas kosong', () => {
+    const config = { ...APP_CONFIG, namaSitus: '  ' };
+    expect(validateAppConfig(config).valid).toBe(false);
   });
 });
