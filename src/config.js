@@ -7,7 +7,7 @@ export const APP_CONFIG = Object.freeze({
   laboratorium: 'Lab Pemrograman dan Komputasi Visual — Matematika',
   periode: 'Semester Ganjil 2026/2027',
   deskripsi:
-    'Lihat Nilai Praktikum setiap kelas. Pilih salah satu kelas di bawah untuk membuka daftar praktikan.',
+    'Lihat nilai praktikum setiap kelas. Pilih salah satu kelas di bawah untuk membuka daftar praktikan.',
   locale: 'id-ID',
   rentangNilai: Object.freeze({ min: 0, max: 100 }),
   kelas: Object.freeze(['A', 'B', 'C', 'D']),
