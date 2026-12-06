@@ -35,15 +35,22 @@ export function initApp({ data = studentsByClass, config = APP_CONFIG, doc = doc
   let navRefs = null;
   let currentKey = null;
   let liveTimer = null;
+  let destroyed = false;
 
   const on = (target, type, handler) => {
-    if (!target) return;
+    if (destroyed || !target) return;
     target.addEventListener(type, handler);
     cleanups.push(() => target.removeEventListener(type, handler));
   };
   const destroy = () => {
-    clearTimeout(liveTimer);
+    if (destroyed) return;
+    destroyed = true;
+    if (liveTimer !== null) {
+      clearTimeout(liveTimer);
+      liveTimer = null;
+    }
     cleanups.splice(0).forEach((fn) => fn());
+    if (live) live.textContent = '';
   };
   const api = { state, destroy, listenerCount: () => cleanups.length };
 
@@ -51,7 +58,7 @@ export function initApp({ data = studentsByClass, config = APP_CONFIG, doc = doc
     globalThis.__nilaiPraktikumReady = true;
   };
   const setLive = (text) => {
-    if (live && live.textContent !== text) live.textContent = text;
+    if (!destroyed && live && live.textContent !== text) live.textContent = text;
   };
   const showFatal = () => {
     view.replaceChildren(renderFatalError(doc));
@@ -75,13 +82,17 @@ export function initApp({ data = studentsByClass, config = APP_CONFIG, doc = doc
   };
 
   const scheduleSearchAnnounce = (count) => {
+    if (destroyed) return;
     clearTimeout(liveTimer);
     const total = classStudents().length;
     const text =
       normalizeKeyword(state.query) === ''
         ? `Menampilkan semua ${total} praktikan.`
         : `${count} dari ${total} praktikan cocok.`;
-    liveTimer = setTimeout(() => setLive(text), LIVE_DELAY_MS);
+    liveTimer = setTimeout(() => {
+      liveTimer = null;
+      setLive(text);
+    }, LIVE_DELAY_MS);
   };
 
   // Delegasi untuk konten dinamis (dipasang sekali).
@@ -118,6 +129,7 @@ export function initApp({ data = studentsByClass, config = APP_CONFIG, doc = doc
   });
 
   const handleRoute = () => {
+    if (destroyed) return;
     const route = parseRoute(win.location.hash, config.kelas);
     const key = routeKey(route);
     if (key === currentKey) return;
