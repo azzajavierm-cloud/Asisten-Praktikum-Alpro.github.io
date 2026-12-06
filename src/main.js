@@ -165,7 +165,7 @@ export function initApp({ data = studentsByClass, config = APP_CONFIG, doc = doc
     if (!configResult.valid) {
       console.error('[nilai-praktikum] Konfigurasi tidak valid:', configResult.errors);
       view.replaceChildren(renderDataError(doc));
-      doc.title = `Konfigurasi tidak valid — ${config.namaSitus || 'Situs'}`;
+      doc.title = `Konfigurasi tidak valid — ${config?.namaSitus || 'Situs'}`;
       markReady();
       return api;
     }
