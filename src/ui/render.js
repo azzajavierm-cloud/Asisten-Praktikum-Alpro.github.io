@@ -58,12 +58,8 @@ function stat(key, label, value) {
 /* ------------------------------------------------------------------ Navigasi */
 
 export function renderNav(config) {
-  const brand = h(
-    'a',
-    { href: '#/', id: 'nav-brand', class: 'nav-brand gap-2' },
-    h('img', { src: '/logoProvicomCuy.png', alt: '', class: 'h-8 w-8 object-contain' }),
-    config.namaSitus,
-  );
+  const brand = h('a', { href: '#/', id: 'nav-brand', class: 'nav-brand' }, config.namaSitus);
+  const dashboard = h('a', { href: '#/', id: 'nav-dashboard', class: 'menu-link' }, 'Dashboard');
   const toggle = h(
     'button',
     {
@@ -84,13 +80,14 @@ export function renderNav(config) {
   });
   const menu = h('ul', { id: 'kelas-menu', class: 'menu-panel', hidden: true }, items);
   const wrapper = h('div', { id: 'kelas-dropdown', class: 'sm:relative' }, toggle, menu);
+  const navLinks = h('div', { class: 'flex items-center gap-2' }, dashboard, wrapper);
   const nav = h(
     'nav',
     { 'aria-label': 'Navigasi utama', class: 'flex w-full items-center justify-between gap-3' },
     brand,
-    wrapper,
+    navLinks,
   );
-  return { nav, brand, toggle, menu, wrapper, links };
+  return { nav, brand, dashboard, toggle, menu, wrapper, links };
 }
 
 export function isMenuOpen(refs) {
@@ -107,6 +104,9 @@ export function updateNav(refs, route) {
   if (onDashboard) refs.brand.setAttribute('aria-current', 'page');
   else refs.brand.removeAttribute('aria-current');
   refs.brand.dataset.active = String(onDashboard);
+  if (onDashboard) refs.dashboard.setAttribute('aria-current', 'page');
+  else refs.dashboard.removeAttribute('aria-current');
+  refs.dashboard.dataset.active = String(onDashboard);
 
   const onClass = route.view === 'kelas';
   refs.toggle.dataset.active = String(onClass);

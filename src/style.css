@@ -167,17 +167,22 @@
   }
   .data-table {
     @apply w-full border-collapse text-left;
-    min-width: 30rem;
+    /* Cukup sempit agar pada 360 px tabel muat tanpa menyembunyikan kolom Nilai Praktikum. */
+    min-width: 20rem;
   }
   .data-table thead th {
-    @apply border-b border-line-strong bg-sunken px-3 py-3 text-sm font-semibold text-ink;
+    @apply border-b border-line-strong bg-sunken px-2 py-3 text-sm font-semibold text-ink sm:px-3;
   }
+  /* Kolom Nilai tetap terlihat di tepi kanan bila tabel masih perlu digulir pada layar sangat sempit. */
   .data-table .col-nilai {
     @apply text-right;
+    position: sticky;
+    right: 0;
+    z-index: 1;
   }
   .data-table tbody th,
   .data-table tbody td {
-    @apply border-b border-line px-3 py-2.5 align-top;
+    @apply border-b border-line px-2 py-2.5 align-top sm:px-3;
   }
   .data-table tbody tr:last-child th,
   .data-table tbody tr:last-child td {
@@ -185,14 +190,22 @@
   }
   .data-table .name-cell {
     @apply text-left font-medium text-ink;
-    min-width: 12rem;
+    min-width: 7rem;
     overflow-wrap: anywhere;
+  }
+  @media (min-width: 640px) {
+    .data-table .name-cell {
+      min-width: 12rem;
+    }
   }
   .data-table .num {
     @apply whitespace-nowrap tabular-nums text-ink-muted;
   }
   .data-table .score {
     @apply whitespace-nowrap text-right font-semibold tabular-nums text-ink;
+    position: sticky;
+    right: 0;
+    background-color: var(--color-surface);
   }
 }
 
