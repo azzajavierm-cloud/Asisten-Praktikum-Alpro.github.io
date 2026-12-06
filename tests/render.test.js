@@ -1,20 +1,13 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { APP_CONFIG } from '../src/config.js';
 import { parseRoute } from '../src/lib/router.js';
 import { renderNav, updateNav } from '../src/ui/render.js';
 
 describe('renderNav', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('menyediakan logo situs dan tautan ke semua kelas yang dikonfigurasi', () => {
     const dom = new JSDOM();
-    vi.stubGlobal('document', dom.window.document);
-    vi.stubGlobal('Node', dom.window.Node);
-
-    const refs = renderNav(APP_CONFIG);
+    const refs = renderNav(APP_CONFIG, dom.window.document);
 
     expect(refs.brand.getAttribute('href')).toBe('#/');
     expect(refs.brand.textContent).toBe(APP_CONFIG.namaSitus);
@@ -32,9 +25,7 @@ describe('renderNav', () => {
 
   it('menandai item navbar sesuai rute aktif', () => {
     const dom = new JSDOM();
-    vi.stubGlobal('document', dom.window.document);
-    vi.stubGlobal('Node', dom.window.Node);
-    const refs = renderNav(APP_CONFIG);
+    const refs = renderNav(APP_CONFIG, dom.window.document);
 
     updateNav(refs, parseRoute('#/'));
     expect(refs.brand.getAttribute('aria-current')).toBe('page');

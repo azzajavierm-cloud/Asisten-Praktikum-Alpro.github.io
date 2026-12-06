@@ -14,35 +14,40 @@ const ICONS = {
   arrow: 'M4 10h12M11 5l5 5-5 5',
 };
 
-function h(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value === false || value === null || value === undefined) continue;
-    if (key === 'class') node.className = value;
-    else node.setAttribute(key, value === true ? '' : String(value));
-  }
-  for (const child of children.flat()) {
-    if (child === null || child === undefined || child === false) continue;
-    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
-  }
-  return node;
-}
+function createDom(doc) {
+  const h = (tag, attrs = {}, ...children) => {
+    const node = doc.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      if (value === false || value === null || value === undefined) continue;
+      if (key === 'class') node.className = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (const child of children.flat()) {
+      if (child === null || child === undefined || child === false) continue;
+      const isNode = typeof child === 'object' && typeof child.nodeType === 'number';
+      node.append(isNode ? child : doc.createTextNode(String(child)));
+    }
+    return node;
+  };
 
-function icon(name, className) {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 20 20');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '1.75');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  svg.setAttribute('class', className);
-  const path = document.createElementNS(SVG_NS, 'path');
-  path.setAttribute('d', ICONS[name]);
-  svg.append(path);
-  return svg;
+  const icon = (name, className) => {
+    const svg = doc.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 20 20');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.75');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('class', className);
+    const path = doc.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', ICONS[name]);
+    svg.append(path);
+    return svg;
+  };
+
+  return { h, icon };
 }
 
 function formatKelasList(kelas) {
@@ -51,13 +56,14 @@ function formatKelasList(kelas) {
   return `${kelas.slice(0, -1).join(', ')}, dan ${kelas[kelas.length - 1]}`;
 }
 
-function stat(key, label, value) {
+function stat(h, key, label, value) {
   return h('div', { class: 'stat' }, h('dt', {}, label), h('dd', { 'data-stat': key }, value));
 }
 
 /* ------------------------------------------------------------------ Navigasi */
 
-export function renderNav(config) {
+export function renderNav(config, doc) {
+  const { h, icon } = createDom(doc);
   const brand = h(
     'a',
     { href: '#/', id: 'nav-brand', class: 'nav-brand gap-2' },
@@ -124,7 +130,8 @@ export function updateNav(refs, route) {
 
 /* ------------------------------------------------------------------ Dashboard */
 
-export function renderDashboard(byClass, config) {
+export function renderDashboard(byClass, config, doc) {
+  const { h, icon } = createDom(doc);
   const ids = config.kelas.filter((id) => Array.isArray(byClass[id]));
   const total = countStudents(byClass, ids);
   const average = formatNilai(overallAverage(byClass, ids), config.locale);
@@ -145,9 +152,9 @@ export function renderDashboard(byClass, config) {
     h(
       'dl',
       { class: 'mt-4 grid gap-4 sm:grid-cols-3' },
-      stat('total-kelas', 'Total Kelas', String(ids.length)),
-      stat('total-praktikan', 'Total Praktikan', String(total)),
-      stat('rata-rata', 'Rata-rata Nilai', average),
+      stat(h, 'total-kelas', 'Total Kelas', String(ids.length)),
+      stat(h, 'total-praktikan', 'Total Praktikan', String(total)),
+      stat(h, 'rata-rata', 'Rata-rata Nilai', average),
     ),
   );
 
@@ -184,11 +191,12 @@ export function renderDashboard(byClass, config) {
 
 /* ------------------------------------------------------------------ Halaman kelas */
 
-function th(label, className) {
+function th(h, label, className) {
   return h('th', { scope: 'col', class: className }, label);
 }
 
-export function renderClassPage({ classId, students, config, sort, query }) {
+export function renderClassPage({ classId, students, config, sort, query }, doc) {
+  const { h, icon } = createDom(doc);
   const input = h('input', {
     id: 'cari-praktikan',
     type: 'search',
@@ -235,7 +243,7 @@ export function renderClassPage({ classId, students, config, sort, query }) {
     h(
       'thead',
       {},
-      h('tr', {}, th('No.', 'col-no'), th('NRP', 'col-nrp'), th('Nama Lengkap', 'col-nama'), th('Nilai Praktikum', 'col-nilai')),
+      h('tr', {}, th(h, 'No.', 'col-no'), th(h, 'NRP', 'col-nrp'), th(h, 'Nama Lengkap', 'col-nama'), th(h, 'Nilai Praktikum', 'col-nilai')),
     ),
     h('tbody', { id: 'tbody-praktikan' }),
   );
@@ -270,8 +278,8 @@ export function renderClassPage({ classId, students, config, sort, query }) {
     h(
       'dl',
       { class: 'grid gap-4 sm:grid-cols-2' },
-      stat('total-praktikan', 'Total Praktikan', String(students.length)),
-      stat('rata-rata', 'Rata-rata Nilai', formatNilai(classAverage(students), config.locale)),
+      stat(h, 'total-praktikan', 'Total Praktikan', String(students.length)),
+      stat(h, 'rata-rata', 'Rata-rata Nilai', formatNilai(classAverage(students), config.locale)),
     ),
     controls,
     h('p', { id: 'ringkasan-hasil', class: 'text-ink-muted' }),
@@ -289,6 +297,7 @@ export function renderClassPage({ classId, students, config, sort, query }) {
  * Mengembalikan jumlah hasil yang ditampilkan.
  */
 export function updateClassResults(view, { classId, students, query, sort, locale }) {
+  const { h } = createDom(view.ownerDocument);
   const results = searchAndSort(students, query, sort, locale);
   const searching = normalizeKeyword(query) !== '';
 
@@ -315,7 +324,8 @@ export function updateClassResults(view, { classId, students, query, sort, local
 
 /* ------------------------------------------------------------------ State lain */
 
-export function renderNotFound(reason, config) {
+export function renderNotFound(reason, config, doc) {
+  const { h } = createDom(doc);
   const isKelas = reason === 'kelas';
   return h(
     'section',
@@ -332,7 +342,8 @@ export function renderNotFound(reason, config) {
   );
 }
 
-export function renderDataError() {
+export function renderDataError(doc) {
+  const { h } = createDom(doc);
   return h(
     'section',
     { class: 'container-page', role: 'alert' },
@@ -346,7 +357,8 @@ export function renderDataError() {
   );
 }
 
-export function renderFatalError() {
+export function renderFatalError(doc) {
+  const { h } = createDom(doc);
   return h(
     'section',
     { class: 'container-page', role: 'alert' },

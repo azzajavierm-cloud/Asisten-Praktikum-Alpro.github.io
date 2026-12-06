@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { APP_CONFIG } from '../src/config.js';
 import { initApp } from '../src/main.js';
@@ -27,9 +27,6 @@ function setup({ students = data, appConfig = config } = {}) {
     '<!doctype html><html><head><title>Test</title></head><body><div id="nav-root"></div><main><div id="app-view"></div></main><div id="live-region" aria-live="polite"></div></body></html>',
     { url: 'https://example.test/' },
   );
-  vi.stubGlobal('document', dom.window.document);
-  vi.stubGlobal('Node', dom.window.Node);
-
   const api = initApp({ data: students, config: appConfig, doc: dom.window.document });
   openApps.push({ api, win: dom.window });
   return { dom, api, doc: dom.window.document, win: dom.window };
@@ -40,7 +37,6 @@ afterEach(() => {
     api.destroy();
     win.close();
   });
-  vi.unstubAllGlobals();
   delete globalThis.__nilaiPraktikumReady;
 });
 
