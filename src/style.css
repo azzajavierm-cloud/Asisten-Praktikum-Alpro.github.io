@@ -93,6 +93,10 @@
   [data-active='true'] {
     @apply font-semibold underline decoration-2 underline-offset-4;
   }
+  /* Brand adalah identitas navigasi, bukan tautan menu yang perlu penanda underline. */
+  .nav-brand[data-active='true'] {
+    text-decoration: none;
+  }
   .nav-button[data-active='true'],
   .menu-link[data-active='true'] {
     @apply bg-accent-soft text-accent;
