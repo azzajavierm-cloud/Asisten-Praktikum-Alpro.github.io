@@ -20,22 +20,26 @@ const data = {
   ],
 };
 
-const openWindows = [];
+const openApps = [];
 
 function setup({ students = data, appConfig = config } = {}) {
   const dom = new JSDOM(
     '<!doctype html><html><head><title>Test</title></head><body><div id="nav-root"></div><main><div id="app-view"></div></main><div id="live-region" aria-live="polite"></div></body></html>',
     { url: 'https://example.test/' },
   );
-  openWindows.push(dom.window);
+  vi.stubGlobal('document', dom.window.document);
   vi.stubGlobal('Node', dom.window.Node);
 
   const api = initApp({ data: students, config: appConfig, doc: dom.window.document });
+  openApps.push({ api, win: dom.window });
   return { dom, api, doc: dom.window.document, win: dom.window };
 }
 
 afterEach(() => {
-  openWindows.splice(0).forEach((win) => win.close());
+  openApps.splice(0).forEach(({ api, win }) => {
+    api.destroy();
+    win.close();
+  });
   vi.unstubAllGlobals();
   delete globalThis.__nilaiPraktikumReady;
 });
