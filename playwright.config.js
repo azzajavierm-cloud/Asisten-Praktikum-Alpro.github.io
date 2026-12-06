@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 const baseURL =
   process.env.PLAYWRIGHT_BASE_URL ??
@@ -13,10 +13,31 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL,
-    browserName: 'chromium',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
+  projects: [
+    {
+      name: 'chromium',
+      testIgnore: '**/mobile.spec.js',
+      use: { ...devices['Desktop Chrome'], browserName: 'chromium' },
+    },
+    {
+      name: 'firefox',
+      testIgnore: '**/mobile.spec.js',
+      use: { ...devices['Desktop Firefox'], browserName: 'firefox' },
+    },
+    {
+      name: 'webkit',
+      testIgnore: '**/mobile.spec.js',
+      use: { ...devices['Desktop Safari'], browserName: 'webkit' },
+    },
+    {
+      name: 'mobile-chromium',
+      testMatch: '**/mobile.spec.js',
+      use: { ...devices['Pixel 7'], browserName: 'chromium' },
+    },
+  ],
   webServer: {
     command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
     url: baseURL,
