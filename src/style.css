@@ -114,7 +114,7 @@
     @apply text-xl font-semibold text-ink;
   }
   .badge {
-    @apply inline-flex rounded-md border border-line-strong bg-surface px-3 py-1 text-sm text-ink;
+    @apply inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-medium text-amber-900;
   }
 
   .stat {
@@ -132,6 +132,10 @@
   }
   .card:hover {
     border-color: var(--color-accent);
+  }
+  .class-card:hover {
+    border-color: #93c5fd; /* blue-300 */
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   }
 
   .field-label {
@@ -214,7 +218,7 @@
   .menu-link,
   .btn,
   .icon-btn {
-    transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
   }
   @media (hover: hover) {
     .card:hover {
