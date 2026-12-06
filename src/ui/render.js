@@ -58,7 +58,12 @@ function stat(key, label, value) {
 /* ------------------------------------------------------------------ Navigasi */
 
 export function renderNav(config) {
-  const brand = h('a', { href: '#/', id: 'nav-brand', class: 'nav-brand' }, config.namaSitus);
+  const brand = h(
+    'a',
+    { href: '#/', id: 'nav-brand', class: 'nav-brand gap-2' },
+    h('img', { src: '/logoProvicomCuy.png', alt: '', class: 'h-8 w-8 object-contain' }),
+    config.namaSitus,
+  );
   const toggle = h(
     'button',
     {

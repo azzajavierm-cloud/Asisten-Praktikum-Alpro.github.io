@@ -34,7 +34,7 @@ describe('helper route', () => {
   });
 
   it('membuat judul dokumen sesuai tampilan', () => {
-    expect(getDocumentTitle(parseRoute('#/'))).toBe('Dashboard — Nilai Praktikum');
+    expect(getDocumentTitle(parseRoute('#/'))).toBe('Provicom — Nilai Praktikum');
     expect(getDocumentTitle(parseRoute('#/kelas/a'))).toBe('Kelas A — Nilai Praktikum');
     expect(getDocumentTitle(parseRoute('#/kelas/z'))).toBe('Kelas tidak ditemukan — Nilai Praktikum');
     expect(getDocumentTitle(parseRoute('#/x'))).toBe('Halaman tidak ditemukan — Nilai Praktikum');

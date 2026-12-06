@@ -2,9 +2,9 @@
 // Angka 50 (per kelas) dan 200 (total) hanya nilai default dari konfigurasi ini;
 // UI, validasi, dan test tidak menuliskannya langsung.
 export const APP_CONFIG = Object.freeze({
-  namaSitus: 'Nilai Praktikum',
-  namaPraktikum: 'Praktikum Pemrograman Web',
-  laboratorium: 'Lab Rekayasa Perangkat Lunak — Teknik Informatika',
+  namaSitus: 'Provicom',
+  namaPraktikum: 'Praktikum Algoritma dan Pemrograman 1',
+  laboratorium: 'Lab Pemrograman dan Komputasi Visual — Matematika',
   periode: 'Semester Ganjil 2026/2027',
   deskripsi:
     'Lihat Nilai Praktikum setiap kelas. Pilih salah satu kelas di bawah untuk membuka daftar praktikan.',
