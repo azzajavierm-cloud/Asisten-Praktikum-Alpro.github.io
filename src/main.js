@@ -1,5 +1,5 @@
 import './style.css';
-import { APP_CONFIG } from './config.js';
+import { APP_CONFIG, validateAppConfig } from './config.js';
 import { studentsByClass, validateStudentsByClass } from './data/praktikum.js';
 import { DEFAULT_SORT, isValidSort, normalizeKeyword } from './lib/query.js';
 import { getDocumentTitle, parseRoute, routeKey } from './lib/router.js';
@@ -161,6 +161,15 @@ export function initApp({ data = studentsByClass, config = APP_CONFIG, doc = doc
   };
 
   try {
+    const configResult = validateAppConfig(config);
+    if (!configResult.valid) {
+      console.error('[nilai-praktikum] Konfigurasi tidak valid:', configResult.errors);
+      view.replaceChildren(renderDataError(doc));
+      doc.title = `Konfigurasi tidak valid — ${config.namaSitus || 'Situs'}`;
+      markReady();
+      return api;
+    }
+
     const result = validateStudentsByClass(data, config);
     if (!result.valid) {
       // Detail hanya di konsol (kelas dan baris), tidak pernah di UI dan tanpa isi data.
