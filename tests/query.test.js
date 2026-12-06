@@ -24,7 +24,7 @@ describe('pencarian', () => {
 
   it('mencari berdasarkan NRP (substring)', () => {
     expect(ids(filterStudents(students, '2026000010'))).toEqual(['10']);
-    expect(ids(filterStudents(students, '00000'))).toHaveLength(5);
+    expect(ids(filterStudents(students, '00000'))).toEqual(['03', '02', '01', '04']);
   });
 
   it('keyword kosong atau hanya spasi mengembalikan semua data (salinan)', () => {

@@ -35,8 +35,10 @@ export function classPath(classId) {
 }
 
 export function getDocumentTitle(route, config = APP_CONFIG) {
-  const site = config.namaSitus;
-  if (route.view === 'dashboard') return `Dashboard — ${site}`;
-  if (route.view === 'kelas') return `Kelas ${route.activeClass} — ${site}`;
-  return route.reason === 'kelas' ? `Kelas tidak ditemukan — ${site}` : `Halaman tidak ditemukan — ${site}`;
+  const siteTitle = `${config.namaSitus} — Nilai Praktikum`;
+  if (route.view === 'dashboard') return siteTitle;
+  if (route.view === 'kelas') return `Kelas ${route.activeClass} — Nilai Praktikum`;
+  return route.reason === 'kelas'
+    ? `Kelas tidak ditemukan — Nilai Praktikum`
+    : `Halaman tidak ditemukan — Nilai Praktikum`;
 }
