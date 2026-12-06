@@ -45,9 +45,12 @@ export function initApp({ data = studentsByClass, config = APP_CONFIG, doc = doc
   const destroy = () => {
     if (destroyed) return;
     destroyed = true;
-    clearTimeout(liveTimer);
-    liveTimer = null;
+    if (liveTimer !== null) {
+      clearTimeout(liveTimer);
+      liveTimer = null;
+    }
     cleanups.splice(0).forEach((fn) => fn());
+    if (live) live.textContent = '';
   };
   const api = { state, destroy, listenerCount: () => cleanups.length };
 
@@ -126,6 +129,7 @@ export function initApp({ data = studentsByClass, config = APP_CONFIG, doc = doc
   });
 
   const handleRoute = () => {
+    if (destroyed) return;
     const route = parseRoute(win.location.hash, config.kelas);
     const key = routeKey(route);
     if (key === currentKey) return;
