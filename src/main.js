@@ -54,7 +54,7 @@ export function initApp({ data = studentsByClass, config = APP_CONFIG, doc = doc
     if (live && live.textContent !== text) live.textContent = text;
   };
   const showFatal = () => {
-    view.replaceChildren(renderFatalError());
+    view.replaceChildren(renderFatalError(doc));
     doc.title = `Terjadi masalah — ${config.namaSitus}`;
     markReady();
   };
@@ -132,7 +132,7 @@ export function initApp({ data = studentsByClass, config = APP_CONFIG, doc = doc
     let node;
     let announcement;
     if (route.view === 'dashboard') {
-      node = renderDashboard(data, config);
+      node = renderDashboard(data, config, doc);
       announcement = 'Dashboard dibuka.';
     } else if (route.view === 'kelas') {
       node = renderClassPage({
@@ -141,10 +141,10 @@ export function initApp({ data = studentsByClass, config = APP_CONFIG, doc = doc
         config,
         sort: state.sort,
         query: '',
-      });
+      }, doc);
       announcement = `Kelas ${route.activeClass} dibuka. Menampilkan semua ${data[route.activeClass].length} praktikan.`;
     } else {
-      node = renderNotFound(route.reason, config);
+      node = renderNotFound(route.reason, config, doc);
       announcement = route.reason === 'kelas' ? 'Kelas tidak ditemukan.' : 'Halaman tidak ditemukan.';
     }
 
@@ -165,13 +165,13 @@ export function initApp({ data = studentsByClass, config = APP_CONFIG, doc = doc
     if (!result.valid) {
       // Detail hanya di konsol (kelas dan baris), tidak pernah di UI dan tanpa isi data.
       console.error('[nilai-praktikum] Validasi data gagal:', result.errors);
-      view.replaceChildren(renderDataError());
+      view.replaceChildren(renderDataError(doc));
       doc.title = `Data tidak dapat ditampilkan — ${config.namaSitus}`;
       markReady();
       return api;
     }
 
-    navRefs = renderNav(config);
+    navRefs = renderNav(config, doc);
     navRoot.replaceChildren(navRefs.nav);
 
     on(navRefs.toggle, 'click', () => setMenuOpen(navRefs, !isMenuOpen(navRefs)));
