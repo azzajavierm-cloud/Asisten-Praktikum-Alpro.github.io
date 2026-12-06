@@ -180,4 +180,21 @@ describe('integrasi initApp', () => {
     api.destroy();
     expect(api.listenerCount()).toBe(0);
   });
+
+  it('menampilkan data yang menyerupai HTML sebagai teks, bukan elemen aktif', async () => {
+    const payload = '<img src=x onerror="window.__xssExecuted=true">';
+    const unsafeData = {
+      ...data,
+      A: [{ ...data.A[0], nama: payload }, data.A[1]],
+    };
+    const { doc, win } = setup({ students: unsafeData });
+    const changed = new Promise((resolve) => win.addEventListener('hashchange', resolve, { once: true }));
+
+    win.location.hash = '#/kelas/a';
+    await changed;
+
+    expect(doc.querySelector('#tbody-praktikan').textContent).toContain(payload);
+    expect(doc.querySelector('#tbody-praktikan img')).toBeNull();
+    expect(win.__xssExecuted).toBeUndefined();
+  });
 });
