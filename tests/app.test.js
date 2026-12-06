@@ -159,12 +159,18 @@ describe('integrasi initApp', () => {
     input.value = 'andi';
     input.dispatchEvent(new win.Event('input', { bubbles: true }));
 
+    const titleBeforeDestroy = doc.title;
     api.destroy();
     vi.advanceTimersByTime(500);
 
+    // Event navigasi yang datang setelah teardown tidak boleh mengubah state atau UI.
+    win.location.hash = '#/';
+    win.dispatchEvent(new win.Event('hashchange'));
+
     expect(api.listenerCount()).toBe(0);
     expect(doc.querySelector('#live-region').textContent).toBe('');
-    expect(api.state.query).toBe('andi');
+    expect(api.state).toMatchObject({ view: 'kelas', activeClass: 'A', query: 'andi' });
+    expect(doc.title).toBe(titleBeforeDestroy);
   });
 
   it('melepas seluruh event listener saat aplikasi dihancurkan', () => {
