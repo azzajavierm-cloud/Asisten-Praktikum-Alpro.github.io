@@ -50,6 +50,9 @@ describe('integrasi initApp', () => {
     expect(doc.querySelector('[data-stat="total-kelas"]').textContent).toBe('2');
     expect(doc.querySelector('[data-stat="total-praktikan"]').textContent).toBe('4');
     expect(doc.querySelectorAll('#nav-root a[data-kelas]')).toHaveLength(2);
+    expect(doc.querySelector('[role="note"].badge').textContent).toContain('Bukan data mahasiswa sebenarnya.');
+    expect(doc.querySelector('.class-card').textContent).toContain('Rata-rata:');
+    expect(doc.querySelector('.class-card').tagName).toBe('A');
     expect(doc.title).toBe('Provicom — Nilai Praktikum');
     expect(globalThis.__nilaiPraktikumReady).toBe(true);
   });
