@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { APP_CONFIG } from '../src/config.js';
 import { initApp } from '../src/main.js';
@@ -33,6 +33,7 @@ function setup({ students = data, appConfig = config } = {}) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   openApps.splice(0).forEach(({ api, win }) => {
     api.destroy();
     win.close();
@@ -134,6 +135,36 @@ describe('integrasi initApp', () => {
     expect(api.state.view).toBe('dashboard');
     expect(doc.querySelector('[role="alert"] h1').textContent).toBe('Data nilai belum dapat ditampilkan');
     expect(doc.querySelector('#nav-root').children).toHaveLength(0);
+  });
+
+  it('aman dihancurkan lebih dari sekali', () => {
+    const { api } = setup();
+
+    api.destroy();
+    expect(api.listenerCount()).toBe(0);
+
+    expect(() => api.destroy()).not.toThrow();
+    expect(api.listenerCount()).toBe(0);
+  });
+
+  it('tidak memperbarui live region dari timer setelah aplikasi dihancurkan', async () => {
+    const { api, doc, win } = setup();
+    const changed = new Promise((resolve) => win.addEventListener('hashchange', resolve, { once: true }));
+
+    win.location.hash = '#/kelas/a';
+    await changed;
+
+    vi.useFakeTimers();
+    const input = doc.querySelector('#cari-praktikan');
+    input.value = 'andi';
+    input.dispatchEvent(new win.Event('input', { bubbles: true }));
+
+    api.destroy();
+    vi.advanceTimersByTime(500);
+
+    expect(api.listenerCount()).toBe(0);
+    expect(doc.querySelector('#live-region').textContent).toBe('');
+    expect(api.state.query).toBe('andi');
   });
 
   it('melepas seluruh event listener saat aplikasi dihancurkan', () => {
