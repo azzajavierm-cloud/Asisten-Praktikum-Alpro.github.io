@@ -12,6 +12,7 @@ const ICONS = {
   chevron: 'M5 7.5l5 5 5-5',
   close: 'M5 5l10 10M15 5L5 15',
   arrow: 'M4 10h12M11 5l5 5-5 5',
+  info: 'M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15M10 8.5v5M10 5.5h.01',
 };
 
 function createDom(doc) {
@@ -139,7 +140,12 @@ export function renderDashboard(byClass, config, doc) {
   const hero = h(
     'section',
     { class: 'space-y-4' },
-    h('p', { class: 'badge' }, 'Data dummy untuk demonstrasi. Bukan data mahasiswa sebenarnya.'),
+    h(
+      'p',
+      { class: 'badge', role: 'note' },
+      icon('info', 'h-4 w-4 shrink-0'),
+      'Data dummy untuk demonstrasi. Bukan data mahasiswa sebenarnya.',
+    ),
     h('h1', { class: 'page-title', tabindex: '-1' }, config.namaPraktikum),
     h('p', { class: 'text-lg text-ink' }, `${config.laboratorium} · ${config.periode}`),
     h('p', { class: 'max-w-prose text-ink-muted' }, config.deskripsi),
@@ -173,7 +179,7 @@ export function renderDashboard(byClass, config, doc) {
         },
         h('span', { class: 'text-xl font-semibold text-ink' }, `Kelas ${id}`),
         h('span', { class: 'text-ink-muted' }, `${count} praktikan`),
-        h('span', { class: 'text-ink-muted' }, 'Rata-rata Nilai ', h('strong', { class: 'font-semibold tabular-nums text-ink' }, avg)),
+        h('span', { class: 'text-ink-muted' }, 'Rata-rata: ', h('strong', { class: 'font-semibold tabular-nums text-ink' }, avg)),
         h('span', { class: 'mt-2 inline-flex items-center gap-1 font-medium text-accent' }, 'Buka kelas', icon('arrow', 'h-4 w-4')),
       ),
     );

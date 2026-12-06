@@ -7,6 +7,8 @@ test('dashboard loads and links to each class', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Praktikum Algoritma dan Pemrograman 1' }),
   ).toBeVisible();
+  await expect(page.getByRole('note')).toContainText('Bukan data mahasiswa sebenarnya.');
+  await expect(page.locator('footer')).toContainText('Demo Asisten Praktikum Alpro (Data Sintetis)');
   await expect(page.locator('[data-stat="total-kelas"]')).toHaveText('4');
   await expect(page.locator('[data-stat="total-praktikan"]')).toHaveText('200');
   await expect(page.getByRole('link', { name: /Kelas A, 50 praktikan/ })).toBeVisible();
