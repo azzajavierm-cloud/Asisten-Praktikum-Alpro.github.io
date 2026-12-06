@@ -12,7 +12,7 @@ const ICONS = {
   chevron: 'M5 7.5l5 5 5-5',
   close: 'M5 5l10 10M15 5L5 15',
   arrow: 'M4 10h12M11 5l5 5-5 5',
-  info: 'M10 2.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15M10 8.5v5M10 5.5h.01',
+  info: 'M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15M10 8.5v5M10 5.5h.01',
 };
 
 function createDom(doc) {
