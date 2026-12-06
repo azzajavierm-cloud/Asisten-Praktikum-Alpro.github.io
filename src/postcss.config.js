@@ -1,5 +1,5 @@
 export default {
-    pugins: {
+    plugins: {
         tailwindcss: {},
         autoprefixer: {}
     }
