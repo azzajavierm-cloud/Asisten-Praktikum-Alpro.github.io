@@ -62,7 +62,8 @@ describe('sorting dan tie-breaker', () => {
       { nama: 'Andi', nrp: '1', nilai: 80 },
     ];
 
-    expect(sortStudents(names, 'nama-asc', 'en-US').map((s) => s.nrp)).toEqual(['1', '3', '2']);
+    // en-US menempatkan Å sebelum A; sv-SE menempatkan Å setelah Z.
+    expect(sortStudents(names, 'nama-asc', 'en-US').map((s) => s.nrp)).toEqual(['3', '1', '2']);
     expect(sortStudents(names, 'nama-asc', 'sv-SE').map((s) => s.nrp)).toEqual(['1', '2', '3']);
   });
 
