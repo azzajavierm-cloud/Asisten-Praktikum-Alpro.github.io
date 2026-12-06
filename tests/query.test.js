@@ -55,6 +55,18 @@ describe('sorting dan tie-breaker', () => {
     expect(ids(sortStudents(students, 'nama-asc'))).toEqual(['02', '10', '03', '04', '01']);
   });
 
+  it('mengikuti locale yang diberikan untuk pengurutan nama', () => {
+    const names = [
+      { nama: 'Åke', nrp: '3', nilai: 80 },
+      { nama: 'Zoë', nrp: '2', nilai: 80 },
+      { nama: 'Andi', nrp: '1', nilai: 80 },
+    ];
+
+    // en-US menempatkan Å sebelum A; sv-SE menempatkan Å setelah Z.
+    expect(sortStudents(names, 'nama-asc', 'en-US').map((s) => s.nrp)).toEqual(['3', '1', '2']);
+    expect(sortStudents(names, 'nama-asc', 'sv-SE').map((s) => s.nrp)).toEqual(['1', '2', '3']);
+  });
+
   it('nama Z–A: nama terbalik, tie-breaker NRP tetap naik', () => {
     expect(ids(sortStudents(students, 'nama-desc'))).toEqual(['01', '03', '04', '02', '10']);
   });

@@ -289,7 +289,7 @@ export function renderClassPage({ classId, students, config, sort, query }) {
  * Mengembalikan jumlah hasil yang ditampilkan.
  */
 export function updateClassResults(view, { classId, students, query, sort, locale }) {
-  const results = searchAndSort(students, query, sort);
+  const results = searchAndSort(students, query, sort, locale);
   const searching = normalizeKeyword(query) !== '';
 
   const rows = results.map((student, index) =>
