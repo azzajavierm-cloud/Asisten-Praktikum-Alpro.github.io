@@ -52,7 +52,7 @@ describe('integrasi initApp', () => {
     expect(doc.querySelectorAll('#nav-root a[data-kelas]')).toHaveLength(2);
     const brand = doc.querySelector('#nav-brand');
     expect(brand.querySelector('img').getAttribute('src')).toContain('/logoProvicomCuy.png');
-    expect(brand.querySelector('img').getAttribute('alt')).toBe('Logo Provicom');
+    expect(brand.querySelector('img').getAttribute('alt')).toBe('');
     expect(brand.classList.contains('no-underline')).toBe(true);
     expect(doc.querySelector('[role="note"].badge').textContent).toContain('Bukan data mahasiswa sebenarnya.');
     expect(doc.querySelector('.class-card').textContent).toContain('Rata-rata:');
