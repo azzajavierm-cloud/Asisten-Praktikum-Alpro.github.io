@@ -18,7 +18,7 @@ describe('renderNav', () => {
 
     expect(refs.brand.getAttribute('href')).toBe('#/');
     expect(refs.brand.textContent).toBe(APP_CONFIG.namaSitus);
-    expect(refs.brand.querySelector('img').getAttribute('src')).toBe('/logoProvicomCuy.png');
+    expect(refs.brand.querySelector('img').getAttribute('src')).toBe(`${import.meta.env.BASE_URL}logoProvicomCuy.png`);
     expect(refs.brand.querySelector('img').getAttribute('alt')).toBe('');
     expect(refs.nav.querySelector('#nav-dashboard')).toBeNull();
     expect([...refs.links].map(([id, link]) => [id, link.textContent, link.getAttribute('href')])).toEqual([

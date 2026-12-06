@@ -27,8 +27,6 @@ export function initApp({ data = studentsByClass, config = APP_CONFIG, doc = doc
   const view = doc.getElementById('app-view');
   const navRoot = doc.getElementById('nav-root');
   const live = doc.getElementById('live-region');
-  const main = doc.getElementById('konten-utama');
-  const skip = doc.getElementById('skip-link');
 
   // State terpusat. Route aktif disimpan sebagai view + activeClass.
   const state = { view: 'dashboard', activeClass: null, query: '', sort: DEFAULT_SORT };
@@ -190,11 +188,6 @@ export function initApp({ data = studentsByClass, config = APP_CONFIG, doc = doc
         setMenuOpen(navRefs, false);
         navRefs.toggle.focus();
       }
-    });
-    // Skip link ditangani lewat JS agar tidak mengubah hash (router akan menganggapnya route tidak dikenal).
-    on(skip, 'click', (event) => {
-      event.preventDefault();
-      if (main) main.focus();
     });
     on(win, 'hashchange', handleRoute);
 
