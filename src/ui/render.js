@@ -131,7 +131,7 @@ export function updateNav(refs, route) {
 /* ------------------------------------------------------------------ Dashboard */
 
 export function renderDashboard(byClass, config, doc) {
-  const { h } = createDom(doc);
+  const { h, icon } = createDom(doc);
   const ids = config.kelas.filter((id) => Array.isArray(byClass[id]));
   const total = countStudents(byClass, ids);
   const average = formatNilai(overallAverage(byClass, ids), config.locale);
@@ -278,8 +278,8 @@ export function renderClassPage({ classId, students, config, sort, query }, doc)
     h(
       'dl',
       { class: 'grid gap-4 sm:grid-cols-2' },
-      stat('total-praktikan', 'Total Praktikan', String(students.length)),
-      stat('rata-rata', 'Rata-rata Nilai', formatNilai(classAverage(students), config.locale)),
+      stat(h, 'total-praktikan', 'Total Praktikan', String(students.length)),
+      stat(h, 'rata-rata', 'Rata-rata Nilai', formatNilai(classAverage(students), config.locale)),
     ),
     controls,
     h('p', { id: 'ringkasan-hasil', class: 'text-ink-muted' }),
