@@ -70,7 +70,7 @@ export function renderNav(config, doc) {
     { href: '#/', id: 'nav-brand', class: 'nav-brand gap-2 no-underline' },
     h('img', {
       src: `${import.meta.env.BASE_URL}logoProvicomCuy.png`,
-      alt: 'Logo Provicom',
+      alt: '',
       class: 'h-8 w-8 object-contain',
     }),
     config.namaSitus,
