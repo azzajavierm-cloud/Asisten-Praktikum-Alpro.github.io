@@ -255,6 +255,45 @@ alter table public.grades enable row level security;
 alter table public.import_batches enable row level security;
 alter table public.grade_audit_log enable row level security;
 
+-- Table privileges are explicit; RLS alone does not grant API access.
+-- Remove inherited/default grants first, including non-read privileges for browser roles.
+revoke all privileges on all tables in schema public from public, anon, authenticated, service_role;
+grant usage on schema public to authenticated, service_role;
+
+-- Signed-in users may read only; RLS policies below restrict rows by role/class/enrollment.
+grant select on table
+  public.semesters,
+  public.classes,
+  public.students,
+  public.profiles,
+  public.class_staff,
+  public.enrollments,
+  public.assessments,
+  public.grades
+to authenticated;
+
+-- Trusted server-side code may manage all academic tables; service_role is never shipped to browsers.
+grant all privileges on table
+  public.semesters,
+  public.classes,
+  public.students,
+  public.profiles,
+  public.class_staff,
+  public.enrollments,
+  public.assessments,
+  public.grades,
+  public.grade_audit_log,
+  public.import_batches
+to service_role;
+
+-- Future objects created by postgres in public must also be opt-in, not implicitly exposed.
+alter default privileges for role postgres in schema public
+  revoke all on tables from public, anon, authenticated, service_role;
+alter default privileges for role postgres in schema public
+  revoke all on sequences from public, anon, authenticated, service_role;
+alter default privileges for role postgres in schema public
+  revoke all on functions from public, anon, authenticated, service_role;
+
 -- No anonymous/public policies are created. Unauthenticated requests see no records.
 create policy "profiles_read_self_or_admin" on public.profiles
 for select to authenticated
