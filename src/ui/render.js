@@ -67,7 +67,7 @@ export function renderNav(config, doc) {
   const { h, icon } = createDom(doc);
   const brand = h(
     'a',
-    { href: '#/', id: 'nav-brand', class: 'nav-brand gap-2' },
+    { href: '#/', id: 'nav-brand', class: 'nav-brand gap-2 no-underline' },
     h('img', {
       src: `${import.meta.env.BASE_URL}logoProvicomCuy.png`,
       alt: '',
