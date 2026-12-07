@@ -49,6 +49,8 @@ Jangan menambahkan token, password, API key, atau data autentikasi ke spreadshee
 
 - Tidak ada policy untuk role `anon`.
 - RLS diaktifkan pada seluruh tabel.
+- Helper otorisasi `SECURITY DEFINER` berada di schema `private` yang tidak diekspos melalui Data API; eksekusinya dicabut dari `PUBLIC` dan `anon`, lalu diberikan terbatas kepada `authenticated` untuk evaluasi RLS.
+- Fungsi trigger audit tidak dapat dipanggil langsung melalui API.
 - Profil dan penugasan staf harus diprovisikan oleh administrator tepercaya; pengguna tidak boleh mengubah role sendiri.
 - Browser tidak memiliki izin INSERT/UPDATE/DELETE pada tabel akademik.
 - Supabase service-role key hanya berada di secret server-side dan tidak pernah berada di Vite env yang berawalan `VITE_`, GitHub Pages, repository, atau Google Sheet.
