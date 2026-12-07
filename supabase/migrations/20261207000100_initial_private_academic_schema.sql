@@ -263,7 +263,7 @@ using (user_id = (select auth.uid()) or private.is_admin());
 create policy "semesters_read_related" on public.semesters
 for select to authenticated
 using (
-  public.is_admin()
+  private.is_admin()
   or exists (
     select 1 from public.classes c
     where c.semester_id = semesters.id
@@ -273,46 +273,46 @@ using (
 
 create policy "classes_read_related" on public.classes
 for select to authenticated
-using (public.is_admin() or public.can_manage_class(id) or public.is_enrolled_student(id));
+using (private.is_admin() or private.can_manage_class(id) or private.is_enrolled_student(id));
 
 create policy "students_read_self_or_assigned_staff" on public.students
 for select to authenticated
 using (
-  public.is_admin()
+  private.is_admin()
   or id = (select p.student_id from public.profiles p where p.user_id = (select auth.uid()))
   or exists (
     select 1 from public.enrollments e
-    where e.student_id = students.id and public.can_manage_class(e.class_id)
+    where e.student_id = students.id and private.can_manage_class(e.class_id)
   )
 );
 
 create policy "class_staff_read_self_or_admin" on public.class_staff
 for select to authenticated
-using (user_id = (select auth.uid()) or public.is_admin());
+using (user_id = (select auth.uid()) or private.is_admin());
 
 create policy "enrollments_read_self_or_staff" on public.enrollments
 for select to authenticated
 using (
-  public.is_admin()
-  or public.can_manage_class(class_id)
+  private.is_admin()
+  or private.can_manage_class(class_id)
   or student_id = (select p.student_id from public.profiles p where p.user_id = (select auth.uid()))
 );
 
 create policy "assessments_read_enrolled_or_staff" on public.assessments
 for select to authenticated
 using (
-  public.is_admin()
-  or public.can_manage_class(class_id)
-  or public.is_enrolled_student(class_id)
+  private.is_admin()
+  or private.can_manage_class(class_id)
+  or private.is_enrolled_student(class_id)
 );
 
 create policy "grades_read_self_or_staff" on public.grades
 for select to authenticated
 using (
-  public.is_admin()
+  private.is_admin()
   or (student_id = (select p.student_id from public.profiles p where p.user_id = (select auth.uid()))
-      and public.is_enrolled_student(class_id))
-  or public.can_manage_class(class_id)
+      and private.is_enrolled_student(class_id))
+  or private.can_manage_class(class_id)
 );
 
 -- Browser clients cannot write academic records. Writes/imports are server-side only.
