@@ -14,8 +14,9 @@
 1. Staf mengisi spreadsheet privat menggunakan template `docs/templates/grade-import-template.csv`.
 2. Integrasi server mengambil/menerima baris spreadsheet dan memvalidasi semester, kelas, NRP, komponen penilaian, serta rentang nilai.
 3. Baris valid masuk ke batch impor dengan status `received`, lalu `validated`.
-4. Setelah validasi batch berhasil, server melakukan upsert ke `students`, `enrollments`, dan `grades` dalam transaksi.
-5. Batch dicatat sebagai `applied` atau `rejected`. Frontend membaca data melalui API terautentikasi, bukan file statis.
+4. Setelah validasi batch berhasil, server melakukan upsert ke `students`, `enrollments`, dan `grades` dalam transaksi. Foreign key komposit memastikan nilai hanya terhubung ke mahasiswa yang terdaftar pada kelas dari komponen penilaian tersebut.
+5. Perubahan nilai dicatat otomatis pada `grade_audit_log` (nilai lama/baru, operasi, waktu, dan pengguna yang terautentikasi bila tersedia).
+6. Batch dicatat sebagai `applied` atau `rejected`. Frontend membaca data melalui API terautentikasi, bukan file statis.
 
 ## Kontrak kolom spreadsheet
 
@@ -41,7 +42,8 @@ Jangan menambahkan token, password, API key, atau data autentikasi ke spreadshee
 - Upsert harus idempotent: mengirim batch yang sama dua kali tidak membuat nilai duplikat.
 - Jangan menghapus nilai yang tidak ada dalam batch; impor parsial tidak boleh dianggap sebagai pengganti seluruh daftar nilai.
 - Catat siapa yang memulai impor, waktu, jumlah baris, dan status; jangan menulis nama/NRP/nilai mentah ke log aplikasi.
-- Perubahan nilai yang telah diterbitkan harus mempunyai jejak audit sebelum workflow produksi diaktifkan.
+- Perubahan nilai dicatat oleh trigger database ke `grade_audit_log`; tabel audit tidak memiliki policy akses browser.
+- Untuk impor terotomasi, identitas aktor harus diteruskan secara aman oleh backend (jangan menerima `changed_by` dari payload spreadsheet).
 
 ## Security boundaries
 
