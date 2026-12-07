@@ -12,7 +12,7 @@ This PR implements the shared-code access gateway foundation only. It does not c
 
 ## Security behavior
 
-- Shared code is a string of exactly 10 digits and is hashed with Argon2id (random 16-byte salt; t=2, m=32 MiB, p=1).
+- Shared code is a string of exactly 10 digits and is hashed with Argon2id (random 16-byte salt; t=2, m=32 MiB, p=1). The server-only pepper is included in the Argon2id input so a database-only leak is insufficient for offline code guessing.
 - Session token is 256-bit random opaque bearer token; only SHA-256 digest is stored.
 - Session lifetime is 30 minutes.
 - Rotating the code increments `code_version` and revokes existing sessions.
@@ -20,13 +20,13 @@ This PR implements the shared-code access gateway foundation only. It does not c
 - Gateway tables have RLS enabled and no policies for `anon` or `authenticated`; browser roles receive no table grants.
 - Privileged Supabase service-role key is used only in Edge Function secrets.
 - Responses are no-store; CORS is restricted to the configured portal origin.
-- No submitted code, raw token, student data, or grades are written to logs/audit metadata.
+- No application-level log or audit record stores submitted codes, raw tokens, student data, or grades. Restrict access to platform invocation logs as well, because requests necessarily carry the code in their JSON body.
 
 ## Required Edge Function secrets
 
 Set these in Supabase Dashboard → Edge Functions → Secrets before deployment:
 
-- `GRADE_ACCESS_PEPPER`: at least 32 random bytes, hex/base64 text accepted; used to HMAC source fingerprints.
+- `GRADE_ACCESS_PEPPER`: at least 32 random bytes; used both as a server-side Argon2id pepper and to HMAC source fingerprints. Keep it stable across deployments; rotating it requires reprovisioning the shared code.
 - `GRADE_ACCESS_ADMIN_KEY`: at least 32 random bytes; required in `x-grade-admin-key` for code rotation.
 - `GRADE_PORTAL_ORIGIN`: exact allowed browser origin, no trailing slash.
 - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`: Supabase project server-side credentials. Never place these in GitHub Pages or browser code.
