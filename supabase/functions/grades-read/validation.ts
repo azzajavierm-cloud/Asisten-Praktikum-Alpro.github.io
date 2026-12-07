@@ -21,11 +21,11 @@ export function parseGradesReadRequest(value: unknown): GradesReadRequest | null
 
   const page = input.page === undefined ? 1 : input.page;
   const pageSize = input.page_size === undefined ? 50 : input.page_size;
-  if (!Number.isSafeInteger(page) || (page as number) < 1 || (page as number) > 10000) return null;
-  if (!Number.isSafeInteger(pageSize) || (pageSize as number) < 1 || (pageSize as number) > 100) return null;
+  if (typeof page !== "number" || !Number.isSafeInteger(page) || page < 1 || page > 10000) return null;
+  if (typeof pageSize !== "number" || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100) return null;
 
-  const normalizedPage = page as number;
-  const normalizedPageSize = pageSize as number;
+  const normalizedPage = page;
+  const normalizedPageSize = pageSize;
   const from = (normalizedPage - 1) * normalizedPageSize;
 
   return {
