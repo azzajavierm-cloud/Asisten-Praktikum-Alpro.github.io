@@ -73,14 +73,16 @@ create table if not exists public.assessments (
   weight numeric(6,3) not null default 1,
   created_at timestamptz not null default now(),
   unique (class_id, code),
+  unique (id, class_id),
   constraint assessment_max_score_positive check (max_score > 0),
   constraint assessment_weight_nonnegative check (weight >= 0)
 );
 
 create table if not exists public.grades (
   id uuid primary key default gen_random_uuid(),
+  class_id uuid not null references public.classes(id) on delete cascade,
   student_id uuid not null references public.students(id) on delete restrict,
-  assessment_id uuid not null references public.assessments(id) on delete cascade,
+  assessment_id uuid not null,
   score numeric(6,2) not null,
   source text not null default 'spreadsheet' check (source in ('spreadsheet', 'manual')),
   source_row_key text,
@@ -88,7 +90,23 @@ create table if not exists public.grades (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (student_id, assessment_id),
+  foreign key (class_id, student_id) references public.enrollments(class_id, student_id) on delete cascade,
+  foreign key (assessment_id, class_id) references public.assessments(id, class_id) on delete cascade,
   constraint grade_score_nonnegative check (score >= 0)
+);
+
+-- Append-only audit history for grade changes; browser roles have no read/write policy.
+create table if not exists public.grade_audit_log (
+  id uuid primary key default gen_random_uuid(),
+  grade_id uuid,
+  class_id uuid not null references public.classes(id) on delete restrict,
+  student_id uuid not null references public.students(id) on delete restrict,
+  assessment_id uuid not null references public.assessments(id) on delete restrict,
+  old_score numeric(6,2),
+  new_score numeric(6,2),
+  operation text not null check (operation in ('INSERT', 'UPDATE', 'DELETE')),
+  changed_by uuid references public.profiles(user_id) on delete set null,
+  changed_at timestamptz not null default now()
 );
 
 create table if not exists public.import_batches (
@@ -111,6 +129,7 @@ create index if not exists class_staff_user_id_idx on public.class_staff(user_id
 create index if not exists assessments_class_id_idx on public.assessments(class_id);
 create index if not exists grades_assessment_id_idx on public.grades(assessment_id);
 create index if not exists grades_student_id_idx on public.grades(student_id);
+create index if not exists grade_audit_log_class_changed_at_idx on public.grade_audit_log(class_id, changed_at desc);
 
 create or replace function public.set_updated_at()
 returns trigger
@@ -132,6 +151,33 @@ create trigger grades_set_updated_at before update on public.grades
 for each row execute function public.set_updated_at();
 
 -- SECURITY DEFINER helpers avoid recursive RLS lookups through profiles/class_staff.
+create or replace function public.audit_grade_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if (tg_op = 'INSERT') then
+    insert into public.grade_audit_log (grade_id, class_id, student_id, assessment_id, new_score, operation, changed_by)
+    values (new.id, new.class_id, new.student_id, new.assessment_id, new.score, tg_op, auth.uid());
+    return new;
+  elsif (tg_op = 'UPDATE') then
+    insert into public.grade_audit_log (grade_id, class_id, student_id, assessment_id, old_score, new_score, operation, changed_by)
+    values (new.id, new.class_id, new.student_id, new.assessment_id, old.score, new.score, tg_op, auth.uid());
+    return new;
+  else
+    insert into public.grade_audit_log (grade_id, class_id, student_id, assessment_id, old_score, operation, changed_by)
+    values (old.id, old.class_id, old.student_id, old.assessment_id, old.score, tg_op, auth.uid());
+    return old;
+  end if;
+end;
+$;
+
+drop trigger if exists grades_audit_change on public.grades;
+create trigger grades_audit_change after insert or update or delete on public.grades
+for each row execute function public.audit_grade_change();
+
 create or replace function public.current_user_role()
 returns text
 language sql
@@ -193,6 +239,7 @@ alter table public.enrollments enable row level security;
 alter table public.assessments enable row level security;
 alter table public.grades enable row level security;
 alter table public.import_batches enable row level security;
+alter table public.grade_audit_log enable row level security;
 
 -- No anonymous/public policies are created. Unauthenticated requests see no records.
 create policy "profiles_read_self_or_admin" on public.profiles
@@ -249,13 +296,9 @@ create policy "grades_read_self_or_staff" on public.grades
 for select to authenticated
 using (
   public.is_admin()
-  or student_id = (select p.student_id from public.profiles p where p.user_id = (select auth.uid()))
-  or exists (
-    select 1
-    from public.assessments a
-    where a.id = grades.assessment_id
-      and public.can_manage_class(a.class_id)
-  )
+  or (student_id = (select p.student_id from public.profiles p where p.user_id = (select auth.uid()))
+      and public.is_enrolled_student(class_id))
+  or public.can_manage_class(class_id)
 );
 
 -- Browser clients cannot write academic records. Writes/imports are server-side only.
