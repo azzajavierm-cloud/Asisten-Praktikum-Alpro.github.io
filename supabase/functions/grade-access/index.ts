@@ -112,7 +112,7 @@ Deno.serve(async (req) => {
       return response(400, { error: "Code must contain exactly 10 digits" }, cors);
     }
     const salt = crypto.getRandomValues(new Uint8Array(16));
-    const hash = await argon2idAsync(encoder.encode(code), salt, { t: 2, m: 32768, p: 1, dkLen: 32 });
+    const hash = await argon2idAsync(encoder.encode(`grade-access-code:v1:${code}:${pepper}`), salt, { t: 2, m: 32768, p: 1, dkLen: 32 });
     const { data: current, error: readError } = await db.from("grade_access_config").select("code_version").eq("id", 1).maybeSingle();
     if (readError) return response(500, { error: "Could not update access configuration" }, cors);
     const version = Number(current?.code_version ?? 0) + 1;
@@ -141,7 +141,7 @@ Deno.serve(async (req) => {
       await db.from("grade_access_audit").insert({ event_type: "verify_failed", code_version: config.code_version, source_fingerprint: sourceFingerprint });
       return response(401, { error: "Invalid access code" }, cors);
     }
-    const calculated = await argon2idAsync(encoder.encode(code), fromHex(config.code_salt), { t: 2, m: 32768, p: 1, dkLen: 32 });
+    const calculated = await argon2idAsync(encoder.encode(`grade-access-code:v1:${code}:${pepper}`), fromHex(config.code_salt), { t: 2, m: 32768, p: 1, dkLen: 32 });
     if (!constantTimeEqual(toHex(calculated), config.code_hash)) {
       await db.from("grade_access_audit").insert({ event_type: "verify_failed", code_version: config.code_version, source_fingerprint: sourceFingerprint });
       return response(401, { error: "Invalid access code" }, cors);
