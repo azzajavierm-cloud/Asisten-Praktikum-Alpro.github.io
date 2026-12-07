@@ -150,19 +150,23 @@ drop trigger if exists grades_set_updated_at on public.grades;
 create trigger grades_set_updated_at before update on public.grades
 for each row execute function public.set_updated_at();
 
--- SECURITY DEFINER helpers avoid recursive RLS lookups through profiles/class_staff.
-create or replace function public.audit_grade_change()
+-- Keep privileged helpers outside the exposed public API schema.
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.audit_grade_change()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $function$
 begin
-  if (tg_op = 'INSERT') then
+  if tg_op = 'INSERT' then
     insert into public.grade_audit_log (grade_id, class_id, student_id, assessment_id, new_score, operation, changed_by)
     values (new.id, new.class_id, new.student_id, new.assessment_id, new.score, tg_op, auth.uid());
     return new;
-  elsif (tg_op = 'UPDATE') then
+  elsif tg_op = 'UPDATE' then
     insert into public.grade_audit_log (grade_id, class_id, student_id, assessment_id, old_score, new_score, operation, changed_by)
     values (new.id, new.class_id, new.student_id, new.assessment_id, old.score, new.score, tg_op, auth.uid());
     return new;
@@ -172,54 +176,54 @@ begin
     return old;
   end if;
 end;
-$;
+$function$;
 
 drop trigger if exists grades_audit_change on public.grades;
 create trigger grades_audit_change after insert or update or delete on public.grades
-for each row execute function public.audit_grade_change();
+for each row execute function private.audit_grade_change();
 
-create or replace function public.current_user_role()
+create or replace function private.current_user_role()
 returns text
 language sql
 stable
 security definer
 set search_path = ''
-as $$
+as $function$
   select p.role from public.profiles p where p.user_id = (select auth.uid())
-$$;
+$function$;
 
-create or replace function public.is_admin()
+create or replace function private.is_admin()
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
-as $$
-  select coalesce(public.current_user_role() = 'admin', false)
-$$;
+as $function$
+  select coalesce(private.current_user_role() = 'admin', false)
+$function$;
 
-create or replace function public.can_manage_class(target_class_id uuid)
+create or replace function private.can_manage_class(target_class_id uuid)
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
-as $$
-  select public.is_admin() or exists (
+as $function$
+  select private.is_admin() or exists (
     select 1
     from public.class_staff cs
     where cs.class_id = target_class_id
       and cs.user_id = (select auth.uid())
   )
-$$;
+$function$;
 
-create or replace function public.is_enrolled_student(target_class_id uuid)
+create or replace function private.is_enrolled_student(target_class_id uuid)
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
-as $$
+as $function$
   select exists (
     select 1
     from public.profiles p
@@ -228,7 +232,17 @@ as $$
       and p.role = 'student'
       and e.class_id = target_class_id
   )
-$$;
+$function$;
+
+-- RLS policies may invoke only the read-only authorization helpers as authenticated.
+revoke all on all functions in schema private from public, anon;
+grant execute on function private.current_user_role() to authenticated;
+grant execute on function private.is_admin() to authenticated;
+grant execute on function private.can_manage_class(uuid) to authenticated;
+grant execute on function private.is_enrolled_student(uuid) to authenticated;
+-- Trigger function is invoked by PostgreSQL triggers, never by API callers.
+revoke all on function private.audit_grade_change() from public, anon, authenticated;
+revoke all on function public.set_updated_at() from public, anon, authenticated;
 
 alter table public.semesters enable row level security;
 alter table public.classes enable row level security;
@@ -244,7 +258,7 @@ alter table public.grade_audit_log enable row level security;
 -- No anonymous/public policies are created. Unauthenticated requests see no records.
 create policy "profiles_read_self_or_admin" on public.profiles
 for select to authenticated
-using (user_id = (select auth.uid()) or public.is_admin());
+using (user_id = (select auth.uid()) or private.is_admin());
 
 create policy "semesters_read_related" on public.semesters
 for select to authenticated
@@ -253,7 +267,7 @@ using (
   or exists (
     select 1 from public.classes c
     where c.semester_id = semesters.id
-      and (public.can_manage_class(c.id) or public.is_enrolled_student(c.id))
+      and (private.can_manage_class(c.id) or private.is_enrolled_student(c.id))
   )
 );
 
