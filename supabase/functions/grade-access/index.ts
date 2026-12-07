@@ -62,6 +62,26 @@ Deno.serve(async (req) => {
   }
   const contentLength = Number(req.headers.get("content-length") || "0");
   if (contentLength > 2048) return response(413, { error: "Request too large" }, cors);
+  const reader = req.body?.getReader();
+  if (!reader) return response(400, { error: "Invalid request" }, cors);
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    totalBytes += value.byteLength;
+    if (totalBytes > 2048) {
+      await reader.cancel();
+      return response(413, { error: "Request too large" }, cors);
+    }
+    chunks.push(value);
+  }
+  const bodyBytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bodyBytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -74,7 +94,7 @@ Deno.serve(async (req) => {
 
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    body = JSON.parse(new TextDecoder().decode(bodyBytes));
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("invalid body");
   } catch {
     return response(400, { error: "Invalid request" }, cors);
