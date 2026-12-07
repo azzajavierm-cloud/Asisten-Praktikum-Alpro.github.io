@@ -52,7 +52,9 @@ Jangan menambahkan token, password, API key, atau data autentikasi ke spreadshee
 - Helper otorisasi `SECURITY DEFINER` berada di schema `private` yang tidak diekspos melalui Data API; eksekusinya dicabut dari `PUBLIC` dan `anon`, lalu diberikan terbatas kepada `authenticated` untuk evaluasi RLS.
 - Fungsi trigger audit tidak dapat dipanggil langsung melalui API.
 - Profil dan penugasan staf harus diprovisikan oleh administrator tepercaya; pengguna tidak boleh mengubah role sendiri.
-- Browser tidak memiliki izin INSERT/UPDATE/DELETE pada tabel akademik.
+- Hak akses tabel diberikan eksplisit: `authenticated` hanya mendapat SELECT pada tabel baca; RLS membatasi baris yang terlihat. Tidak ada hak tulis untuk browser.
+- `service_role` mendapat hak pengelolaan tabel hanya untuk backend tepercaya; key-nya tidak pernah dikirim ke browser.
+- Default privileges untuk tabel, sequence, dan fungsi baru di schema `public` dicabut dari `PUBLIC`, `anon`, `authenticated`, dan `service_role`; akses objek baru harus diberikan secara eksplisit.
 - Supabase service-role key hanya berada di secret server-side dan tidak pernah berada di Vite env yang berawalan `VITE_`, GitHub Pages, repository, atau Google Sheet.
 - Google Sheet harus dibatasi ke akun staf yang berwenang.
 - Jangan gunakan Publish to web untuk spreadsheet nilai.
