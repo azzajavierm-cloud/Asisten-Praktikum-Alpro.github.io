@@ -101,8 +101,9 @@ begin
           end,
           blocked_until = case
             when a.window_started_at <= p_now - interval '15 minutes' then null
-            when (v_key = 'global' and a.failed_attempts + 1 > 200)
-              or (v_key <> 'global' and a.failed_attempts + 1 > 5)
+            when ((v_key = 'global' and a.failed_attempts + 1 > 200)
+              or (v_key <> 'global' and a.failed_attempts + 1 > 5))
+              and (a.blocked_until is null or a.blocked_until <= p_now)
               then p_now + interval '15 minutes'
             else a.blocked_until
           end,
