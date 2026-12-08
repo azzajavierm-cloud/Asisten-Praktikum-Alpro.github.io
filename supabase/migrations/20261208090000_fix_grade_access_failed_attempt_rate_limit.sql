@@ -36,7 +36,17 @@ begin
     from public.grade_access_attempts as a
     where a.bucket_key = v_key;
 
-    if not found or v_window <= p_now - interval '15 minutes' then
+    if not found then
+      v_count := 0;
+      v_blocked := null;
+    elsif v_blocked is not null and v_blocked > p_now then
+      if v_key = 'global' then
+        return query select false, v_source, v_count;
+      else
+        return query select false, v_count, v_global;
+      end if;
+      return;
+    elsif v_window <= p_now - interval '15 minutes' then
       v_count := 0;
       v_blocked := null;
     end if;
@@ -100,10 +110,10 @@ begin
             else a.failed_attempts + 1
           end,
           blocked_until = case
+            when a.blocked_until is not null and a.blocked_until > p_now then a.blocked_until
             when a.window_started_at <= p_now - interval '15 minutes' then null
-            when ((v_key = 'global' and a.failed_attempts + 1 > 200)
-              or (v_key <> 'global' and a.failed_attempts + 1 > 5))
-              and (a.blocked_until is null or a.blocked_until <= p_now)
+            when (v_key = 'global' and a.failed_attempts + 1 > 200)
+              or (v_key <> 'global' and a.failed_attempts + 1 > 5)
               then p_now + interval '15 minutes'
             else a.blocked_until
           end,
