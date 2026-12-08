@@ -16,11 +16,24 @@ This PR implements the shared-code access gateway foundation only. It does not c
 - Session token is 256-bit random opaque bearer token; only SHA-256 digest is stored.
 - Session lifetime is 30 minutes.
 - Rotating the code increments `code_version` and revokes existing sessions.
-- Rate limits: at most 5 requests per source bucket and 200 global attempts per 15-minute window. Source bucket uses HMAC fingerprint from `cf-connecting-ip`; if this header is absent, the shared unknown-source bucket and global cap apply. No client-supplied `X-Forwarded-For` is trusted.
+- Rate limits count **failed code verifications only**, not successful verifications. A source bucket blocks after more than 5 failures in 15 minutes; a global bucket blocks after more than 200 failures in 15 minutes. The source fingerprint is an HMAC of `cf-connecting-ip`, but only when that trusted edge header is present and plausible. If it is absent, source-specific throttling is skipped and the global failed-attempt limit remains active. No client-supplied `X-Forwarded-For` is trusted.
 - Gateway tables have RLS enabled and no policies for `anon` or `authenticated`; browser roles receive no table grants.
 - Privileged Supabase service-role key is used only in Edge Function secrets.
 - Responses are no-store; CORS is restricted to the configured portal origin.
 - No application-level log or audit record stores submitted codes, raw tokens, student data, or grades. Restrict access to platform invocation logs as well, because requests necessarily carry the code in their JSON body.
+
+## Rate-limit remediation
+
+Migration `20261208090000_fix_grade_access_failed_attempt_rate_limit.sql` adds two service-role-only RPCs:
+
+- `check_grade_access_rate_limit` checks the active 15-minute failure counters without incrementing them.
+- `record_grade_access_failure` atomically increments the global counter and, when a trusted source fingerprint exists, that source's counter.
+
+The Edge Function checks the counters before running Argon2id and records a failure only when the supplied code is malformed or incorrect. Successful verification clears that source's failure counter but does not erase the global failure counter. A missing trusted IP header no longer puts every user into one shared `unknown-source` bucket.
+
+The legacy `consume_grade_access_attempt` RPC is retained temporarily for compatibility but is no longer called by the updated Edge Function.
+
+A rollback-safe SQL integration test is provided at `supabase/tests/grade_access_rate_limit.sql`. Run it only against a local or disposable staging database. It exercises the source threshold, source reset, and global threshold inside a transaction that rolls back.
 
 ## Required Edge Function secrets
 
@@ -35,7 +48,7 @@ Do not put the shared 10-digit code in repository files, CI variables exposed to
 
 ## Deployment order (after PR approval)
 
-1. Apply the migration.
+1. Apply the existing B1 migration if it has not already been applied, then apply `20261208090000_fix_grade_access_failed_attempt_rate_limit.sql`.
 2. Configure the four required secrets (Supabase URL/service-role key are normally available to Edge Functions; confirm their names in the project).
 3. Deploy `grade-access` with platform JWT verification disabled because the function validates its own shared-code/session/admin credentials. The function must keep its internal checks.
 4. Provision the first 10-digit code out-of-band using the rotate action.
