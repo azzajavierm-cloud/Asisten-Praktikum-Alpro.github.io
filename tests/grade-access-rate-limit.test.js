@@ -12,9 +12,12 @@ const migration = readFileSync(
 
 describe("Stage 4B.1 failed-verification rate limiting", () => {
   it("checks rate limits before verifying a submitted code", () => {
-    expect(edgeFunction).toContain('db.rpc("check_grade_access_rate_limit"');
-    expect(edgeFunction.indexOf('db.rpc("check_grade_access_rate_limit"'))
-      .toBeLessThan(edgeFunction.indexOf("argon2idAsync(encoder.encode(`grade-access-code:v1:${code}"));
+    const verifyStart = edgeFunction.indexOf('if (action === "verify")');
+    const rateCheck = edgeFunction.indexOf('db.rpc("check_grade_access_rate_limit"', verifyStart);
+    const hashCheck = edgeFunction.indexOf("argon2idAsync(encoder.encode(`grade-access-code:v1:${code}", verifyStart);
+    expect(verifyStart).toBeGreaterThanOrEqual(0);
+    expect(rateCheck).toBeGreaterThan(verifyStart);
+    expect(rateCheck).toBeLessThan(hashCheck);
   });
 
   it("records failures for malformed and incorrect codes", () => {
