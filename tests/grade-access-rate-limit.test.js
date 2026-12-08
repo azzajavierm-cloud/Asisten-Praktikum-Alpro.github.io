@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const edgeFunction = readFileSync(
-  new URL("../supabase/functions/grade-access/index.ts", import.meta.url),
+  resolve(process.cwd(), "supabase/functions/grade-access/index.ts"),
   "utf8",
 );
 const migration = readFileSync(
-  new URL("../supabase/migrations/20261208090000_fix_grade_access_failed_attempt_rate_limit.sql", import.meta.url),
+  resolve(process.cwd(), "supabase/migrations/20261208090000_fix_grade_access_failed_attempt_rate_limit.sql"),
   "utf8",
 );
 
