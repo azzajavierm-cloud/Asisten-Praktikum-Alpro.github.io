@@ -34,6 +34,18 @@ begin
     raise exception 'The sixth source failure should block that source bucket';
   end if;
 
+  select allowed into v_allowed
+  from public.check_grade_access_rate_limit(v_source, v_now + interval '15 minutes 1 second');
+  if v_allowed then
+    raise exception 'The lockout must remain active through its full cooldown';
+  end if;
+
+  select allowed into v_allowed
+  from public.check_grade_access_rate_limit(v_source, v_now + interval '15 minutes 8 seconds');
+  if not v_allowed then
+    raise exception 'The source bucket should reopen after the full cooldown';
+  end if;
+
   perform public.clear_grade_access_source_attempts(v_source);
   select allowed into v_allowed
   from public.check_grade_access_rate_limit(v_source, v_now + interval '9 seconds');
