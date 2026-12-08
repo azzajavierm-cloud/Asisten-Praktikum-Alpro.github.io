@@ -35,9 +35,11 @@ async function hmacHex(secret: string, value: string) {
   const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return toHex(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(value))));
 }
-function getSource(req: Request) {
-  // Only use the Cloudflare edge-provided header. Never trust arbitrary X-Forwarded-For.
-  return req.headers.get("cf-connecting-ip")?.trim() || "unknown-source";
+function getTrustedSource(req: Request) {
+  // Only use a plausible address from the Cloudflare edge header.
+  // If unavailable, skip source-specific throttling instead of grouping all users together.
+  const source = req.headers.get("cf-connecting-ip")?.trim();
+  return source && source.length <= 64 && /^[0-9a-fA-F:.]+$/.test(source) ? source : null;
 }
 function getCors(req: Request) {
   const allowed = Deno.env.get("GRADE_PORTAL_ORIGIN");
@@ -101,7 +103,8 @@ Deno.serve(async (req) => {
   }
 
   const action = body.action;
-  const sourceFingerprint = await hmacHex(pepper, getSource(req));
+  const trustedSource = getTrustedSource(req);
+  const sourceFingerprint = trustedSource ? await hmacHex(pepper, trustedSource) : null;
   const now = new Date();
 
   if (action === "rotate") {
@@ -128,25 +131,41 @@ Deno.serve(async (req) => {
   }
 
   if (action === "verify") {
-    const { data: limit, error: limitError } = await db.rpc("consume_grade_access_attempt", { p_source_fingerprint: sourceFingerprint, p_now: now.toISOString() }).maybeSingle();
-    if (limitError || !limit?.allowed) {
+    const { data: limit, error: limitError } = await db.rpc("check_grade_access_rate_limit", {
+      p_source_fingerprint: sourceFingerprint,
+      p_now: now.toISOString(),
+    }).maybeSingle();
+    if (limitError) return response(503, { error: "Access gateway is unavailable" }, cors);
+    if (!limit?.allowed) {
       await db.from("grade_access_audit").insert({ event_type: "rate_limited", source_fingerprint: sourceFingerprint });
-      return response(429, { error: "Too many attempts. Try again later." }, { ...cors, "retry-after": "900" });
+      return response(429, { error: "Too many failed attempts. Try again later." }, { ...cors, "retry-after": "900" });
     }
     const code = body.code;
     const { data: config, error: configError } = await db.from("grade_access_config")
       .select("code_hash, code_salt, code_version, enabled, session_ttl_seconds").eq("id", 1).maybeSingle();
     if (configError || !config || !config.enabled) return response(503, { error: "Access gateway is unavailable" }, cors);
     if (typeof code !== "string" || !codePattern.test(code)) {
+      const { error: rateRecordError } = await db.rpc("record_grade_access_failure", {
+        p_source_fingerprint: sourceFingerprint,
+        p_now: now.toISOString(),
+      });
+      if (rateRecordError) return response(503, { error: "Access gateway is unavailable" }, cors);
       await db.from("grade_access_audit").insert({ event_type: "verify_failed", code_version: config.code_version, source_fingerprint: sourceFingerprint });
       return response(401, { error: "Invalid access code" }, cors);
     }
     const calculated = await argon2idAsync(encoder.encode(`grade-access-code:v1:${code}:${pepper}`), fromHex(config.code_salt), { t: 2, m: 32768, p: 1, dkLen: 32 });
     if (!constantTimeEqual(toHex(calculated), config.code_hash)) {
+      const { error: rateRecordError } = await db.rpc("record_grade_access_failure", {
+        p_source_fingerprint: sourceFingerprint,
+        p_now: now.toISOString(),
+      });
+      if (rateRecordError) return response(503, { error: "Access gateway is unavailable" }, cors);
       await db.from("grade_access_audit").insert({ event_type: "verify_failed", code_version: config.code_version, source_fingerprint: sourceFingerprint });
       return response(401, { error: "Invalid access code" }, cors);
     }
-    await db.rpc("clear_grade_access_source_attempts", { p_source_fingerprint: sourceFingerprint });
+    if (sourceFingerprint) {
+      await db.rpc("clear_grade_access_source_attempts", { p_source_fingerprint: sourceFingerprint });
+    }
     const tokenBytes = crypto.getRandomValues(new Uint8Array(32));
     const token = base64url(tokenBytes);
     const tokenHash = await sha256(token);
